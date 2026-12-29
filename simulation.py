@@ -4,53 +4,72 @@ from noise_filter import filter_drone_noise
 from obstacle_avoidance import navigation_decision
 
 def generate_chirp(duration, fs, f0=38000, f1=42000):
-    """توليد نبضة فوق صوتية (Ultrasonic Chirp) تشبه نبضة الخفاش"""
     t = np.linspace(0, duration, int(fs * duration), endpoint=False)
-    chirp_signal = signal.chirp(t, f0=f0, f1=f1, t1=duration, method='linear')
-    return chirp_signal
+    return signal.chirp(t, f0=f0, f1=f1, t1=duration, method='linear')
 
-def run_acoustic_simulation(true_distance_m=0.35):
-    fs = 100000  # معدل أخذ العينات 100 كيلوهرتز (لتغطية الموجات فوق الصوتية)
-    total_time = 0.02  # نافذة استماع 20 مللي ثانية
+def simulate_single_ping(true_distance_m, fs=100000):
+    total_time = 0.025  # نافذة استماع تكفي حتى ~4.2 متر
     t = np.linspace(0, total_time, int(fs * total_time), endpoint=False)
     
-    # 1. توليد النبضة المرسلة (Tx)
-    pulse_duration = 0.001  # 1 مللي ثانية
+    pulse_duration = 0.001
     tx_pulse = generate_chirp(pulse_duration, fs)
     
-    # 2. حساب التأخير الزمني الحقيقي لارتداد الصدى من العائق
     speed_of_sound = 343.0
     true_echo_delay = (2.0 * true_distance_m) / speed_of_sound
     delay_samples = int(true_echo_delay * fs)
     
-    # 3. بناء الإشارة المستلمة (Rx): صدى ضعيف + ضوضاء مراوح قوية + تشويش عشوائي
+    # توهين الصدى مع المسافة (قانون التربيع العكسي التقريبي)
+    attenuation = 0.15 / max(1.0, (true_distance_m * 2.0))
     rx_signal = np.zeros_like(t)
     if delay_samples + len(tx_pulse) < len(rx_signal):
-        # الصدى يعود أضعف بـ 85% بسبب التشتت في الهواء
-        rx_signal[delay_samples : delay_samples + len(tx_pulse)] += 0.15 * tx_pulse
+        rx_signal[delay_samples : delay_samples + len(tx_pulse)] += attenuation * tx_pulse
         
-    # إضافة ضوضاء المراوح (تردد 500 هرتز) أقوى بـ 10 أضعاف من الصدى
-    propeller_noise = 1.5 * np.sin(2 * np.pi * 500.0 * t)
-    thermal_noise = np.random.normal(0, 0.2, len(t))
-    raw_received = rx_signal + propeller_noise + thermal_noise
+    # محاكاة ضوضاء مروحة واقعية: نغمة أساسية + توافقيات + ضوضاء عريضة النطاق
+    propeller_fundamental = 1.5 * np.sin(2 * np.pi * 500.0 * t)
+    harmonics = 0.8 * np.sin(2 * np.pi * 1000.0 * t) + 0.4 * np.sin(2 * np.pi * 1500.0 * t)
+    broadband_turbulence = np.random.normal(0, 0.5, len(t))
     
-    # 4. الفلترة (استدعاء ملف noise_filter.py)
-    filtered_signal = filter_drone_noise(raw_received, fs, propeller_freq=500.0)
+    raw_received = rx_signal + propeller_fundamental + harmonics + broadband_turbulence
     
-    # 5. المطابقة (Cross-Correlation) لاكتشاف لحظة وصول الصدى وسط الضوضاء
-    correlation = signal.correlate(filtered_signal, tx_pulse, mode='valid')
-    detected_delay_samples = np.argmax(np.abs(correlation))
-    measured_echo_time = detected_delay_samples / fs
+    # 1. الفلترة بالـ Bandpass
+    filtered_signal = filter_drone_noise(raw_received, fs)
     
-    # 6. اتخاذ القرار (ربط النتيجة بملف obstacle_avoidance.py)
-    decision = navigation_decision(measured_echo_time)
-    measured_distance = (measured_echo_time * speed_of_sound) / 2.0
+    # 2. المطابقة (Cross-Correlation) وحساب غلاف الإشارة (Hilbert Envelope) لدقة أعلى
+    correlation = np.abs(signal.hilbert(signal.correlate(filtered_signal, tx_pulse, mode='valid')))
     
-    print(f"--- Acoustic Simulation Results ---")
-    print(f"True Obstacle Distance : {true_distance_m:.3f} m")
-    print(f"Measured Distance (DSP): {measured_distance:.3f} m")
-    print(f"Flight Controller Cmd  : {decision}")
+    # 3. نظام العتبة (Thresholding): تجاهل القمم التي لا تتجاوز 5 أضعاف متوسط الضوضاء
+    noise_floor = np.median(correlation)
+    threshold = noise_floor * 5.0
+    peak_idx = np.argmax(correlation)
+    
+    if correlation[peak_idx] < threshold:
+        return None  # لم يتم رصد صدى موثوق (مسافة آمنة / مفتوحة)
+        
+    measured_echo_time = peak_idx / fs
+    return (measured_echo_time * speed_of_sound) / 2.0
+
+def run_multi_ping_test(true_distance_m=1.20, num_pings=5):
+    valid_readings = []
+    for _ in range(num_pings):
+        dist = simulate_single_ping(true_distance_m)
+        if dist is not None:
+            valid_readings.append(dist)
+            
+    print(f"--- Realistic Broadband Propeller Simulation ({num_pings} Pings) ---")
+    print(f"True Distance      : {true_distance_m:.3f} m")
+    
+    if not valid_readings:
+        print("Measured Distance  : NO_ECHO (Path Clear)")
+        print("Flight Command     : ACTION: MOVE_FORWARD")
+    else:
+        # استخدام الوسيط (Median) للقضاء على القراءات الشاردة
+        robust_distance = np.median(valid_readings)
+        error_cm = abs(true_distance_m - robust_distance) * 100
+        echo_time = (robust_distance * 2.0) / 343.0
+        
+        print(f"Valid Pings        : {len(valid_readings)}/{num_pings}")
+        print(f"Measured Distance  : {robust_distance:.3f} m (Error: {error_cm:.2f} cm)")
+        print(f"Flight Command     : {navigation_decision(echo_time)}")
 
 if __name__ == "__main__":
-    # محاكاة عائق على بعد 35 سم في ظلام دامس وضوضاء عالية
-    run_acoustic_simulation(true_distance_m=0.35)
+    run_multi_ping_test(true_distance_m=1.20, num_pings=5)
