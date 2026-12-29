@@ -10,7 +10,7 @@ def generate_chirp(duration, fs, f0=38000, f1=42000):
 def simulate_single_ping(true_distance_m, fs=100000):
     total_time = 0.025  # نافذة استماع تكفي حتى ~4.2 متر
     t = np.linspace(0, total_time, int(fs * total_time), endpoint=False)
-    
+     
     pulse_duration = 0.001
     tx_pulse = generate_chirp(pulse_duration, fs)
     
