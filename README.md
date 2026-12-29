@@ -39,9 +39,11 @@ While big labs build complex, $50,000+ acoustic systems, this project focuses on
 
 ## 6. Roadmap & Next Steps
 - [x] Mathematical modeling & DSP noise-filtering algorithm (`noise_filter.py`)
-- [x] Hardware wiring & architecture design
+- [x] End-to-end acoustic simulation with Cross-Correlation (`simulation.py`)
 - [ ] Order MVP hardware components ($1,000 goal)
-- [ ] Build core software for indoor hovering in a simulated zero-visibility environment
+- [ ] Port Python DSP pipeline to C++ real-time firmware on ESP32/Teensy
+- [ ] Conduct physical flight tests in a zero-visibility smoke environment
+
 
 ---
 *Follow the build journey on X: [@Algo_Architect2](https://x.com)*
