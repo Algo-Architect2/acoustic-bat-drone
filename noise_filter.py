@@ -1,16 +1,20 @@
-import numpy as np
-from scipy import signal
+"""Kept for backwards compatibility. New code should use dsp.bandpass.
 
-def filter_drone_noise(audio_data, sampling_rate, lowcut=37000.0, highcut=43000.0):
-    """
-    Applies a 4th-order Butterworth Bandpass Filter (37kHz - 43kHz)
-    to strip away broadband propeller noise, motor harmonics, and low-frequency rumble. 
-    """
-    nyquist = 0.5 * sampling_rate
-    low = lowcut / nyquist
-    high = highcut / nyquist
-    
-    b, a = signal.butter(4, [low, high], btype='band')
-    clean_signal = signal.filtfilt(b, a, audio_data)
-    return clean_signal
+The previous version used scipy.signal.filtfilt, which runs the filter
+forwards and then backwards so that the phase cancels. That needs the whole
+recording before it can produce its first output sample, so it cannot run on a
+drone that is still flying and still listening. This is now a single causal
+pass: same filter, same band, no look-ahead.
+"""
 
+from dsp import F_HIGH, F_LOW, bandpass
+
+
+def filter_drone_noise(audio_data, sampling_rate, lowcut=F_LOW,
+                       highcut=F_HIGH):
+    """Causal 4th-order Butterworth bandpass over [lowcut, highcut].
+
+    The default band is now 36-44 kHz, matching the chirp, instead of the old
+    37-43 kHz: the wider sweep is where most of the processing gain comes from.
+    """
+    return bandpass(audio_data, sampling_rate, f_low=lowcut, f_high=highcut)
