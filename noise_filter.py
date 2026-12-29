@@ -4,7 +4,7 @@ from scipy import signal
 def filter_drone_noise(audio_data, sampling_rate, lowcut=37000.0, highcut=43000.0):
     """
     Applies a 4th-order Butterworth Bandpass Filter (37kHz - 43kHz)
-    to strip away broadband propeller noise, motor harmonics, and low-frequency rumble.
+    to strip away broadband propeller noise, motor harmonics, and low-frequency rumble. 
     """
     nyquist = 0.5 * sampling_rate
     low = lowcut / nyquist
