@@ -1,15 +1,16 @@
 import numpy as np
 from scipy import signal
 
-def filter_drone_noise(audio_data, sampling_rate, propeller_freq=500.0):
+def filter_drone_noise(audio_data, sampling_rate, lowcut=37000.0, highcut=43000.0):
     """
-    Applies a Notch Filter to strip away constant propeller hum
-    and isolate high-frequency ultrasonic echoes.
+    Applies a 4th-order Butterworth Bandpass Filter (37kHz - 43kHz)
+    to strip away broadband propeller noise, motor harmonics, and low-frequency rumble.
     """
-    quality_factor = 30.0
-    b, a = signal.iirnotch(propeller_freq, quality_factor, fs=sampling_rate)
+    nyquist = 0.5 * sampling_rate
+    low = lowcut / nyquist
+    high = highcut / nyquist
+    
+    b, a = signal.butter(4, [low, high], btype='band')
     clean_signal = signal.filtfilt(b, a, audio_data)
     return clean_signal
 
-if __name__ == "__main__":
-    print("Acoustic Drone DSP Noise Filter Initialized...")
