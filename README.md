@@ -29,9 +29,10 @@ The system uses a microcontroller to trigger ultrasonic pulses, filter out motor
 
 ## 4. The $1,000 MVP Budget
 * **$250** – Crazyflie 2.1 open-source development drone (ultra-lightweight framework).
-* **$150** – Custom sensor array (High-frequency ultrasonic transceivers & micro-microphones).
-* **$100** – Processing Unit (Raspberry Pi Pico / ESP32 for local AI inference).
-* **$500** – Software development, signal filtering algorithms (to cancel drone propeller noise), and testing environment setup.
+* **$200** – High-sensitivity ultrasonic transducers (40kHz) & low-noise pre-amplifiers.
+* **$150** – Edge processing unit (ESP32-S3 / Teensy 4.0 capable of 100kHz+ ADC sampling).
+* **$400** – Real-world hardware integration, 3D-printed acoustic shielding, C++ firmware porting, and indoor smoke-chamber testing.
+
 
 ## 5. The Competitive Advantage
 While big labs build complex, $50,000+ acoustic systems, this project focuses on **extreme cost-efficiency**. We are optimizing a lightweight Python algorithm capable of running on a micro-controller, bringing high-tech rescue tech to a $1,000 budget.
