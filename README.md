@@ -353,10 +353,10 @@ None of this is wired up. It is the plan, not a record.
 The DSP pipeline and the simulation are done, in this repository, for nothing.
 The remaining lines are hardware only:
 
-- $250 - Crazyflie 2.1 development drone.
+- $240 - Crazyflie 2.1+ development drone.
 - $200 - 40 kHz transducers and low-noise preamps.
 - $150 - edge board with a 100 kHz+ ADC.
-- $300 - hardware integration, 3D-printed acoustic shielding, smoke-chamber
+- $310 - hardware integration, 3D-printed acoustic shielding, smoke-chamber
   testing.
 
 Total: $900. The firmware port is not priced here because it has not been
@@ -376,4 +376,4 @@ started and its size is not yet known.
 
 ---
 
-*Build log on X: [@Algo_Architect2](https://x.com)*
+*Build log on X: [@Algo_Architect2](https://x.com/Algo_Architect2)*
