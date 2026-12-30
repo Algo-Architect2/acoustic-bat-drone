@@ -123,7 +123,7 @@ harmonic stack would reach the passband and the design would need notches.
 
 ### Is the noise model right?
 
-Only partly, and this is the weakest part of the whole thing. Two published
+Only partly, and this is the weakest part of the whole thing. Three published
 measurements bracket it:
 
 - On a CrazyFlie-class airframe with a MEMS microphone on the frame, the noise
@@ -135,6 +135,13 @@ measurements bracket it:
   2021](https://www.nature.com/articles/s41598-021-90905-0)). Bolting a 40 kHz
   detector to it cut the detection range for a 40 dB SPL source from 28 m to
   15 m.
+- On small quadcopter motors, "adding a propeller introduces shaft order/blade
+  passing frequency tones, and higher harmonics that are evident up to about
+  4000 Hz", and "strong motor tones can be amplified by the propeller loading by
+  5 to 15 dB" ([Huff & Henderson, NASA, AIAA/CEAS Aeroacoustics
+  2018](https://ntrs.nasa.gov/api/citations/20180005543/downloads/20180005543.pdf)).
+  That work stops well below our carrier, so it bounds where the tonal content
+  lives but says nothing about the level at 40 kHz.
 
 Those point in opposite directions. As a flat broadband floor, sigma 0.5 is
 probably harsher than a real small airframe. But the more serious problem is the
@@ -148,6 +155,24 @@ project. If the real airframe turns out to have a motor line near 40 kHz, the
 fix is a notch or a carrier offset, not more transmit power. That also qualifies
 the notch-free claim just above: it holds for the propeller harmonics, and it
 says nothing about motor commutation noise.
+
+### What to measure before buying anything
+
+One experiment decides whether this design is worth building, and it needs no
+drone:
+
+1. Motors spinning, propellers off, spectrum read at 36-44 kHz. This isolates
+   commutation noise. It gives a floor, not the answer, because the 2018
+   measurements show prop loading raises motor tones by 5 to 15 dB.
+2. The same again with propellers fitted, at hover RPM. That second number is
+   the one the whole design turns on.
+
+If it comes back as a flat floor, the range is probably in the 1.5 to 3 m band
+and this DSP works. If there is a tonal line sitting on the carrier, more
+transmit power will not fix it and the design needs a notch or a carrier offset.
+Until that measurement exists, every range figure in this repository is
+conditional on an assumption, and the assumption is stated above rather than
+hidden.
 
 ## Measured results
 
