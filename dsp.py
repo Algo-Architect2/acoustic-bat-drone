@@ -1,7 +1,10 @@
 """Causal DSP for a pulsed ultrasonic echo sounder.
 
-Every operation here runs forward in time only: no filtfilt, no zero-phase
-trick, no look-ahead. It can therefore run on a drone in flight.
+The bandpass, the correlation and the integration run forward in time only: no
+filtfilt, no zero-phase trick, no look-ahead. The one exception is the analytic
+envelope, an FFT over the whole correlation record; a streaming port turns it
+into a fixed-lag FIR Hilbert filter and subtracts the lag it adds. Everything
+else can run on a drone in flight as it stands.
 
 Chain
     rx -> causal bandpass -> correlation with the *same* filtered template
@@ -67,6 +70,12 @@ def correlation_envelope(rx, template):
     it is the echo delay directly. The analytic form is taken so the output is
     a smooth envelope instead of a 40 kHz carrier sampled 2.5 times per cycle,
     which is what makes sub-sample interpolation meaningful.
+
+    This is the one step in the chain that is not sample-by-sample causal:
+    signal.hilbert is an FFT over the whole correlation record, so the envelope
+    at one lag depends on lags after it. In a streaming port it becomes a
+    fixed-lag FIR Hilbert filter, and the lag that adds has to be subtracted
+    from the peak position.
     """
     rx = np.atleast_2d(rx)
     m = len(template)
@@ -110,7 +119,8 @@ def noise_level(power, gate):
 
 def parabolic_peak(y, i):
     """Sub-sample peak offset in samples, from a parabola through the three
-    samples around the integer maximum. One sample is 3.4 mm of range."""
+    samples around the integer maximum. One sample of round-trip delay is
+    1.7 mm of range at 100 kHz (3.4 mm of path)."""
     if i <= 0 or i >= len(y) - 1:
         return 0.0
     a, b, c = float(y[i - 1]), float(y[i]), float(y[i + 1])
