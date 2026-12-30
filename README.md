@@ -333,7 +333,8 @@ started and its size is not yet known.
 
 - [x] Causal DSP pipeline (`dsp.py`), self-tested
 - [x] Synthetic scene and measured accuracy sweep (`scene.py`, `simulation.py`)
-- [ ] Measure the real propeller noise floor at 40 kHz. This decides the range.
+- [ ] Measure the real motor and propeller noise floor at 36-44 kHz, props-off
+      then props-on. This decides the range.
 - [ ] Order hardware
 - [ ] Port the DSP to C++ for the ESP32/Teensy
 - [ ] Flight tests in a smoke-filled room
